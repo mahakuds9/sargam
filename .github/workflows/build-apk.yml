@@ -14,7 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - uses: actions/setup-java@v4
         with:
@@ -22,7 +21,7 @@ jobs:
           java-version: 21
 
       - name: Install packages
-        run: npm ci
+        run: npm install
 
       - name: Copy the app into the Android project
         run: npx cap sync android
