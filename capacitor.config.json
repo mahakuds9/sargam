@@ -1,0 +1,13 @@
+{
+  "appId": "com.saroj.sargam",
+  "appName": "Sargam",
+  "webDir": "www",
+  "backgroundColor": "#121212",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitHint": "cover",
+      "style": "DARK"
+    }
+  }
+}
