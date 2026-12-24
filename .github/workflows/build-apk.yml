@@ -15,9 +15,9 @@ jobs:
         run: |
           echo "Files in the repository:"
           ls -la
-          CFG=$(find . -name capacitor.config.json -not -path "*/node_modules/*" | head -1)
+          CFG=$(find . -name capacitor.config.json -not -path "*/node_modules/*" -not -path "*/android/*" | head -1)
           if [ -z "$CFG" ]; then
-            echo "ERROR: capacitor.config.json was not found. The project files were not uploaded to this repository."
+            echo "ERROR: capacitor.config.json was not found at the top of the project. Upload it to the repository."
             exit 1
           fi
           DIR=$(dirname "$CFG")
