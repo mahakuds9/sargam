@@ -164,6 +164,7 @@ public class MediaPlaybackService extends Service {
                         positionMs, playing ? speed : 0f, SystemClock.elapsedRealtime())
                 .build());
 
+        SargamWidgetProvider.updateAll(this, title, artist, playing);
         Notification n = buildNotification();
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -256,9 +257,11 @@ public class MediaPlaybackService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // The app was swiped away from recent apps, so the player is gone. Remove the notification.
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        // Keep playing after the app is swiped away if music is actively playing.
+        if (!playing) {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+        }
         super.onTaskRemoved(rootIntent);
     }
 

@@ -8,6 +8,10 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.database.Cursor;
+import android.provider.MediaStore;
+import com.getcapacitor.JSArray;
+
 import android.util.Base64;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -135,5 +139,41 @@ public class SargamMediaPlugin extends Plugin {
             }
         }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void scanMusic(PluginCall call) {
+        JSArray songs = new JSArray();
+        try {
+            Context ctx = getContext();
+            Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
+            String[] proj = new String[] {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.DATA
+            };
+            String sel = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
+            Cursor c = ctx.getContentResolver().query(uri, proj, sel, null, MediaStore.Audio.Media.DATE_ADDED + " DESC");
+            if (c != null) {
+                while (c.moveToNext()) {
+                    JSObject obj = new JSObject();
+                    obj.put("id", "ms_" + c.getLong(0));
+                    obj.put("title", c.getString(1));
+                    obj.put("artist", c.getString(2));
+                    obj.put("album", c.getString(3));
+                    obj.put("duration", c.getLong(4) / 1000.0);
+                    obj.put("path", c.getString(5));
+                    songs.put(obj);
+                }
+                c.close();
+            }
+        } catch (Exception ignored) {
+        }
+        JSObject res = new JSObject();
+        res.put("songs", songs);
+        call.resolve(res);
     }
 }

@@ -1021,5 +1021,266 @@ boot();
 })();
 </script>
 
+
+<script id="sargam-enhancements">
+(function(){
+  if (!window.__sargam) return;
+  const { S, audio, startQueue } = window.__sargam;
+
+  // --- 1. Auto-play next track guarantee ---
+  // Existing next(true) stops at the end of queue if repeat === 0.
+  // We also add a lightweight listener for automatic continuous advance when repeat is off/all.
+  const origEnded = () => {};
+  audio.addEventListener('ended', () => {
+    setTimeout(() => {
+      if (S.sleepEOT) return;
+      if (audio.paused && S.queue && S.queue.length > 0 && S.qi >= S.queue.length - 1 && S.repeat === 0) {
+        // Auto-wrap to start of queue or stay ready? Advance automatically if queue has > 1 song
+        if (typeof window.__sargam.startQueue === 'function' && S.queue.length > 1) {
+          // Wrap seamlessly to next song (index 0)
+          S.qi = 0;
+          if (typeof audio.play === 'function') {
+            window.__sargam.startQueue([...S.queue], 0, S.from || 'Your library');
+          }
+        }
+      }
+    }, 120);
+  });
+
+  // --- 2. Persistent EQ & Bass Boost (Web Audio API) ---
+  let eqCtx = null, eqSrc = null, eqBands = [], eqSaved = { preset: 'flat', gains: [0,0,0,0,0], bass: 0 };
+  try {
+    const raw = localStorage.getItem('sargam_eq_v1');
+    if (raw) eqSaved = JSON.parse(raw);
+  } catch (e) {}
+
+  const PRESETS = {
+    flat:  [0, 0, 0, 0, 0],
+    bass:  [6, 4, 0, 0, 1],
+    vocal: [-2, 0, 4, 4, 1],
+    rock:  [4, 2, -1, 3, 5]
+  };
+  const FREQS = [60, 230, 910, 3600, 14000];
+
+  function initEQ() {
+    if (eqCtx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      eqCtx = new AC();
+      eqSrc = eqCtx.createMediaElementSource(audio);
+      let prev = eqSrc;
+      eqBands = FREQS.map((freq, idx) => {
+        const f = eqCtx.createBiquadFilter();
+        f.type = idx === 0 ? 'lowshelf' : (idx === FREQS.length - 1 ? 'highshelf' : 'peaking');
+        f.frequency.value = freq;
+        f.gain.value = (eqSaved.gains && eqSaved.gains[idx]) || 0;
+        prev.connect(f);
+        prev = f;
+        return f;
+      });
+      prev.connect(eqCtx.destination);
+    } catch (e) {}
+  }
+
+  function applyEQ() {
+    try { localStorage.setItem('sargam_eq_v1', JSON.stringify(eqSaved)); } catch (e) {}
+    if (!eqBands.length) return;
+    eqBands.forEach((f, i) => {
+      const base = (eqSaved.gains && eqSaved.gains[i]) || 0;
+      const boost = i === 0 ? (eqSaved.bass || 0) : 0;
+      f.gain.value = base + boost;
+    });
+  }
+
+  audio.addEventListener('play', () => {
+    if (eqCtx && eqCtx.state === 'suspended') eqCtx.resume().catch(()=>{});
+  }, { once: false });
+
+  // --- 3. Backup & Restore (JSON file) ---
+  function exportBackup() {
+    const songsMeta = [];
+    S.songs.forEach(s => songsMeta.push({ id: s.id, title: s.title, artist: s.artist, plays: s.plays || 0, last: s.last || 0, liked: !!s.liked }));
+    const playlists = [];
+    S.playlists.forEach(p => playlists.push(p));
+    const folders = [];
+    S.folders.forEach(f => folders.push(f));
+    const payload = { version: 1, exportedAt: Date.now(), songsMeta, playlists, folders, eq: eqSaved };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sargam-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function importBackup(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (data.songsMeta) {
+          data.songsMeta.forEach(m => {
+            const s = S.songs.get(m.id);
+            if (s) {
+              s.plays = m.plays || s.plays || 0;
+              s.last = m.last || s.last || 0;
+              if (typeof m.liked === 'boolean') s.liked = m.liked;
+            }
+          });
+        }
+        if (Array.isArray(data.playlists)) {
+          data.playlists.forEach(p => { if (p && p.id) S.playlists.set(p.id, p); });
+        }
+        if (Array.isArray(data.folders)) {
+          data.folders.forEach(f => { if (f && f.id) S.folders.set(f.id, f); });
+        }
+        if (data.eq) {
+          eqSaved = data.eq;
+          applyEQ();
+        }
+        alert('Backup restored! Refresh or switch tabs to see updated stats.');
+      } catch (err) {
+        alert('Invalid backup file.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // --- 4. Long-Press Multi-Select Mode ---
+  let selectMode = false;
+  const selectedIds = new Set();
+  let pressTimer = null;
+
+  const selBar = document.createElement('div');
+  selBar.id = 'sg-sel-bar';
+  selBar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:76px;z-index:9998;background:#1e1e1e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;box-shadow:0 10px 28px rgba(0,0,0,.55);font-family:inherit;font-size:13px;';
+  selBar.innerHTML = '<span id="sg-sel-count">0 selected</span><div style="display:flex;gap:8px;"><button id="sg-sel-pl" style="background:#1db954;color:#000;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">+ Playlist</button><button id="sg-sel-done" style="background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Done</button></div>';
+  document.body.appendChild(selBar);
+
+  function updateSelBar() {
+    selBar.style.display = selectMode ? 'flex' : 'none';
+    const c = document.getElementById('sg-sel-count');
+    if (c) c.textContent = selectedIds.size + ' selected';
+  }
+  document.getElementById('sg-sel-done').onclick = () => {
+    selectMode = false; selectedIds.clear();
+    document.querySelectorAll('.sg-selected-row').forEach(el => { el.classList.remove('sg-selected-row'); el.style.outline = ''; });
+    updateSelBar();
+  };
+  document.getElementById('sg-sel-pl').onclick = () => {
+    if (!selectedIds.size) return;
+    const pls = Array.from(S.playlists.values());
+    if (!pls.length) { alert('Create a playlist first inside Library.'); return; }
+    const names = pls.map((p, i) => (i+1) + '. ' + p.name).join('\n');
+    const pick = prompt('Add ' + selectedIds.size + ' songs to which playlist number?\n' + names);
+    const idx = parseInt(pick, 10) - 1;
+    if (idx >= 0 && idx < pls.length) {
+      const p = pls[idx];
+      p.songs = p.songs || [];
+      selectedIds.forEach(id => { if (!p.songs.includes(id)) p.songs.push(id); });
+      alert('Added ' + selectedIds.size + ' songs to ' + p.name);
+    }
+    document.getElementById('sg-sel-done').click();
+  };
+
+  document.addEventListener('pointerdown', (e) => {
+    const row = e.target.closest('[data-id], .row, .song-row');
+    if (!row) return;
+    const id = row.getAttribute('data-id');
+    if (!id || !S.songs.has(id)) return;
+    pressTimer = setTimeout(() => {
+      selectMode = true;
+      selectedIds.add(id);
+      row.classList.add('sg-selected-row');
+      row.style.outline = '2px solid #1db954';
+      updateSelBar();
+    }, 520);
+  }, { passive: true });
+  document.addEventListener('pointerup', () => clearTimeout(pressTimer), { passive: true });
+  document.addEventListener('pointermove', () => clearTimeout(pressTimer), { passive: true });
+
+  // --- 5. Subtle Floating Tools Button (EQ, Backup/Restore, Smarter Home Stats) ---
+  const fab = document.createElement('button');
+  fab.title = 'Sargam Tools (EQ, Backup, Stats)';
+  fab.style.cssText = 'position:fixed;right:14px;bottom:142px;z-index:9997;width:40px;height:40px;border-radius:50%;background:rgba(28,28,30,0.92);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 16px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;backdrop-filter:blur(8px);';
+  fab.textContent = '🎚';
+  document.body.appendChild(fab);
+
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);';
+  modal.innerHTML = `
+    <div style="width:100%;max-width:480px;max-height:82vh;overflow:auto;background:#141414;color:#fff;border-radius:20px 20px 0 0;padding:18px 18px 26px;font-family:inherit;border-top:1px solid rgba(255,255,255,.12);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong style="font-size:16px;">Sargam Studio & Stats</strong>
+        <button id="sg-close" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;">✕</button>
+      </div>
+      <div style="margin-bottom:16px;padding:12px;background:rgba(255,255,255,.05);border-radius:12px;">
+        <div style="font-size:12px;opacity:.7;margin-bottom:8px;font-weight:700;text-transform:uppercase;">Equalizer & Bass Boost</div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          ${Object.keys(PRESETS).map(k => `<button data-eq="${k}" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;text-transform:capitalize;">${k}</button>`).join('')}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:11px;">
+          ${FREQS.map((f,i) => `<div><input type="range" min="-10" max="10" step="1" data-band="${i}" value="${(eqSaved.gains&&eqSaved.gains[i])||0}" style="width:100%;accent-color:#1db954;"><div>${f>=1000?(f/1000)+'k':f}Hz</div></div>`).join('')}
+        </div>
+        <div style="margin-top:10px;font-size:12px;">Bass Boost <input id="sg-bass" type="range" min="0" max="10" step="1" value="${eqSaved.bass||0}" style="width:100%;accent-color:#1db954;"></div>
+      </div>
+      <div id="sg-stats" style="margin-bottom:16px;padding:12px;background:rgba(255,255,255,.05);border-radius:12px;font-size:13px;"></div>
+      <div style="padding:12px;background:rgba(255,255,255,.05);border-radius:12px;">
+        <div style="font-size:12px;opacity:.7;margin-bottom:8px;font-weight:700;text-transform:uppercase;">Backup & Restore</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="sg-export" style="background:#1db954;color:#000;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;">Export Backup (.json)</button>
+          <label style="background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px;">Restore Backup<input id="sg-import" type="file" accept=".json" style="display:none;"></label>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  function renderStats() {
+    const songs = Array.from(S.songs.values());
+    const totalPlays = songs.reduce((a,s) => a + (s.plays||0), 0);
+    const artistMap = {};
+    songs.forEach(s => { const a = s.artist || 'Unknown'; artistMap[a] = (artistMap[a]||0) + (s.plays||0); });
+    const topArtists = Object.entries(artistMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const stale = songs.filter(s => Date.now() - (s.last||0) > 30*86400000).slice(0,3);
+    const el = document.getElementById('sg-stats');
+    el.innerHTML = `<div style="font-size:12px;opacity:.7;margin-bottom:6px;font-weight:700;text-transform:uppercase;">Your Year in Music</div>
+      <div><strong>${totalPlays}</strong> total plays across <strong>${songs.length}</strong> songs</div>
+      <div style="margin-top:6px;"><strong>Top Artists:</strong> ${topArtists.length ? topArtists.map(x=>x[0]+' ('+x[1]+')').join(', ') : 'Play a few songs first'}</div>
+      <div style="margin-top:6px;"><strong>Haven't played in a while:</strong> ${stale.length ? stale.map(s=>s.title).join(', ') : 'All caught up!'}</div>`;
+  }
+
+  fab.onclick = () => { initEQ(); renderStats(); modal.style.display = 'flex'; };
+  document.getElementById('sg-close').onclick = () => { modal.style.display = 'none'; };
+  document.getElementById('sg-export').onclick = exportBackup;
+  document.getElementById('sg-import').onchange = (e) => { if (e.target.files && e.target.files[0]) importBackup(e.target.files[0]); };
+
+  modal.querySelectorAll('[data-eq]').forEach(btn => {
+    btn.onclick = () => {
+      initEQ();
+      const k = btn.getAttribute('data-eq');
+      eqSaved.preset = k;
+      eqSaved.gains = [...PRESETS[k]];
+      modal.querySelectorAll('[data-band]').forEach((sl, idx) => sl.value = eqSaved.gains[idx]);
+      applyEQ();
+    };
+  });
+  modal.querySelectorAll('[data-band]').forEach(sl => {
+    sl.oninput = () => {
+      initEQ();
+      const idx = parseInt(sl.getAttribute('data-band'), 10);
+      eqSaved.gains[idx] = parseFloat(sl.value);
+      applyEQ();
+    };
+  });
+  document.getElementById('sg-bass').oninput = (e) => {
+    initEQ();
+    eqSaved.bass = parseFloat(e.target.value);
+    applyEQ();
+  };
+})();
+</script>
+
 </body>
 </html>
