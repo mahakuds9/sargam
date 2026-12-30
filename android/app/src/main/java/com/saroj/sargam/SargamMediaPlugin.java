@@ -1,27 +1,33 @@
 package com.saroj.sargam;
 
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.PowerManager;
-import android.provider.Settings;
-import android.database.Cursor;
 import android.provider.MediaStore;
-import com.getcapacitor.JSArray;
-
+import android.provider.Settings;
 import android.util.Base64;
 
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Bridge between the web player and the Android music service.
@@ -141,39 +147,72 @@ public class SargamMediaPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Saves a small text file (the backup). Goes to the Downloads folder.
+     * With share=true it opens the Android share sheet instead (Drive, WhatsApp, email).
+     */
     @PluginMethod
-    public void scanMusic(PluginCall call) {
-        JSArray songs = new JSArray();
-        try {
-            Context ctx = getContext();
-            Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-            String[] proj = new String[] {
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.ALBUM,
-                MediaStore.Audio.Media.DURATION,
-                MediaStore.Audio.Media.DATA
-            };
-            String sel = MediaStore.Audio.Media.IS_MUSIC + "!= 0";
-            Cursor c = ctx.getContentResolver().query(uri, proj, sel, null, MediaStore.Audio.Media.DATE_ADDED + " DESC");
-            if (c != null) {
-                while (c.moveToNext()) {
-                    JSObject obj = new JSObject();
-                    obj.put("id", "ms_" + c.getLong(0));
-                    obj.put("title", c.getString(1));
-                    obj.put("artist", c.getString(2));
-                    obj.put("album", c.getString(3));
-                    obj.put("duration", c.getLong(4) / 1000.0);
-                    obj.put("path", c.getString(5));
-                    songs.put(obj);
-                }
-                c.close();
-            }
-        } catch (Exception ignored) {
+    public void saveFile(PluginCall call) {
+        String name = call.getString("name", "Sargam-backup.json");
+        String data = call.getString("data", "");
+        boolean share = Boolean.TRUE.equals(call.getBoolean("share", false));
+        if (name == null || data == null) {
+            call.reject("Nothing to save");
+            return;
         }
-        JSObject res = new JSObject();
-        res.put("songs", songs);
-        call.resolve(res);
+        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        Context c = getContext();
+        try {
+            byte[] bytes = data.getBytes(StandardCharsets.UTF_8);
+            if (share) {
+                File dir = new File(c.getCacheDir(), "backups");
+                if (!dir.exists() && !dir.mkdirs()) {
+                    call.reject("Could not prepare the file");
+                    return;
+                }
+                File f = new File(dir, name);
+                try (FileOutputStream out = new FileOutputStream(f)) {
+                    out.write(bytes);
+                }
+                Uri uri = FileProvider.getUriForFile(c, c.getPackageName() + ".fileprovider", f);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("application/json");
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, name);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(send, "Send backup");
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(chooser);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) {
+                    call.reject("Could not create the file");
+                    return;
+                }
+                try (OutputStream out = c.getContentResolver().openOutputStream(uri)) {
+                    if (out == null) {
+                        call.reject("Could not open the file");
+                        return;
+                    }
+                    out.write(bytes);
+                }
+            } else {
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists() && !dir.mkdirs()) {
+                    call.reject("Could not open Downloads");
+                    return;
+                }
+                try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                    out.write(bytes);
+                }
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not save the backup");
+        }
     }
 }

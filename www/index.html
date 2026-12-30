@@ -18,7 +18,7 @@
 :root{
   --bg:#121212;--bg2:#181818;--card:#242424;--card2:#2f2f2f;--text:#ffffff;--muted:#b3b3b3;--line:rgba(255,255,255,.08);
   --accent:#1db954;--play-bg:#1db954;--play-fg:#000;--danger:#ff5a5f;
-  --nav-h:58px;--mini-h:64px;--safe-b:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--safe-t:var(--safe-area-inset-top,env(safe-area-inset-top,0px));
+  --nav-h:58px;--mini-h:64px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
   color-scheme:dark;
 }
 [data-theme=ytmusic]{--bg:#030303;--bg2:#0f0f0f;--card:#212121;--card2:#303030;--accent:#ff1a3c;--play-bg:#ffffff;--play-fg:#030303}
@@ -210,6 +210,26 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #drop{position:absolute;inset:0;z-index:95;display:none;place-items:center;background:rgba(0,0,0,.7);font-size:22px;font-weight:800}
 #drop.on{display:grid}
+.yearcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin:18px 0 0;padding:18px;border-radius:16px;color:#fff;text-align:left}
+.yearcard .yk{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.yearcard .yn{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+.yearcard .yn small{font-size:15px;font-weight:700;opacity:.85;letter-spacing:0}
+.yearcard .ys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;opacity:.92}
+.yearcard .yt{font-size:13px;opacity:.92;max-width:100%}
+.nudge{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 8px 12px 14px;margin:0 0 14px}
+.nudge div{flex:1;min-width:0}.nudge b{display:block}.nudge small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.row .chk2{display:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);place-items:center;color:transparent;flex:none}
+body.selmode .row[data-id] .chk2{display:grid}
+body.selmode .row .more{display:none}
+.row.sel{background:var(--card)}
+.row.sel .chk2{background:var(--accent);border-color:var(--accent);color:#000}
+#selbar{position:absolute;left:0;right:0;top:0;z-index:46;display:none;align-items:center;gap:8px;padding:calc(var(--safe-t) + 8px) 12px 8px;background:var(--card2);box-shadow:0 2px 12px rgba(0,0,0,.35)}
+body.selmode #selbar{display:flex}
+#selbar b{flex:1;font-size:17px}
+#selact{position:absolute;left:0;right:0;bottom:0;z-index:47;display:none;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:var(--card2);border-top:1px solid var(--line)}
+body.selmode #selact{display:flex}
+#selact button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600}
+#selact button.danger{color:var(--danger)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (hover:hover){.row:hover{background:var(--card)}.tile:hover,.chip:not(.on):hover{background:var(--card2)}}
 </style>
@@ -261,6 +281,14 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
       <button data-act="queue" id="bQueue"></button>
     </div>
   </div>
+  <div id="selbar"><button class="iconbtn" data-act="sel-exit" aria-label="Cancel selection"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button><b id="selN">0 selected</b><button class="btn ghost" id="selAll" data-act="sel-all" style="padding:8px 14px">Select all</button></div>
+  <div id="selact">
+    <button data-act="sel-playlist"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z"/></svg>Playlist</button>
+    <button data-act="sel-folder"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>Folder</button>
+    <button data-act="sel-queue"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h12v-2H3zm0-6v2h12V7zm0 10h8v-2H3zm13-6v6.2a3 3 0 1 0 2 2.8V9h3V7h-5z"/></svg>Queue</button>
+    <button data-act="sel-like"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z"/></svg>Like</button>
+    <button data-act="sel-delete" class="danger"><svg class="ic" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>Delete</button>
+  </div>
   <div id="scrim" data-act="sheet-close"></div>
   <div id="sheet"><div class="grab"></div><div class="shead" id="sHead"></div><div class="sbody" id="sBody"></div></div>
   <div id="modal"><div class="box" id="mbox"></div></div>
@@ -269,6 +297,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
 </div>
 <input type="file" id="fi" accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.oga,.wma" multiple hidden>
 <input type="file" id="fd" webkitdirectory multiple hidden>
+<input type="file" id="fb" hidden>
 <script>
 (()=>{'use strict';
 /* ---------- helpers ---------- */
@@ -309,6 +338,7 @@ album:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 14a4 4 0 1 1 0-8 4 4 0 0 1 0 8
 list:'M3 13h2v-2H3zm0 4h2v-2H3zm0-8h2V7H3zm4 4h14v-2H7zm0 4h14v-2H7zM7 7v2h14V7z',
 clock:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7z',
 folder:'M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z',
+download:'M5 20h14v-2H5zM19 9h-4V3H9v6H5l7 7z',
 folderplus:'M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-1 8h-3v3h-2v-3h-3v-2h3V9h2v3h3z'
 };
 const ic=(n,sz=24)=>`<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="currentColor"><path d="${ICON[n]}"/></svg>`;
@@ -326,10 +356,12 @@ const DB={db:null,
   clear(){return this.run(['songs','blobs','playlists'],'readwrite',t=>{['songs','blobs','playlists'].forEach(s=>t.objectStore(s).clear())})}
 };
 const S={songs:new Map(),playlists:new Map(),folders:new Map(),theme:'spotify',speed:1,shuffle:false,repeat:0,sort:'added',libTab:'playlists',
-  queue:[],base:[],qi:-1,from:'Your library',sleepAt:0,sleepEOT:false,tab:'home',q:''};
+  queue:[],base:[],qi:-1,from:'Your library',sleepAt:0,sleepEOT:false,tab:'home',q:'',
+  lastBackup:0,nudgeUntil:0,stats:{years:{}},pending:{},sel:new Set(),selMode:false,selCtx:''};
 const ctxLists={};
 let saveTimer=0;
-const savePrefs=()=>DB.put('meta',{theme:S.theme,speed:S.speed,shuffle:S.shuffle,repeat:S.repeat,sort:S.sort,libTab:S.libTab},'prefs').catch(()=>{});
+const savePrefs=()=>DB.put('meta',{theme:S.theme,speed:S.speed,shuffle:S.shuffle,repeat:S.repeat,sort:S.sort,libTab:S.libTab,lastBackup:S.lastBackup,nudgeUntil:S.nudgeUntil},'prefs').catch(()=>{});
+const savePending=()=>DB.put('meta',S.pending,'pending').catch(()=>{});
 const savePlayer=()=>{clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.put('meta',{base:S.base,queue:S.queue,qi:S.qi,pos:audio.currentTime||0,from:S.from},'player').catch(()=>{}),400)};
 const saveSong=s=>DB.put('songs',s).catch(()=>{});
 const savePl=p=>DB.put('playlists',p).catch(()=>{});
@@ -385,7 +417,7 @@ const AUDIO_RE=/\.(mp3|m4a|aac|wav|flac|ogg|opus|oga|wma|weba|webm|mp4)$/i;
 async function importFiles(list,target){
   const files=[...list].filter(f=>(f.type&&f.type.startsWith('audio/'))||AUDIO_RE.test(f.name));
   if(!files.length){toast('No audio files found');return}
-  const have=new Map([...S.songs.values()].map(s=>[s.key,s]));let added=0,skipped=0,moved=0;
+  const have=new Map([...S.songs.values()].map(s=>[s.key,s]));let added=0,skipped=0,moved=0,pendDirty=false;
   for(let i=0;i<files.length;i++){
     const f=files[i],key=f.name+'|'+f.size;
     if(have.has(key)){const ex=have.get(key);if(target&&ex.folder!==target){ex.folder=target;saveSong(ex);moved++}else skipped++;continue}
@@ -397,11 +429,14 @@ async function importFiles(list,target){
     const cover=m.pic&&m.pic.length>200?await makeCover(m.pic):null;
     const duration=await getDuration(f);
     const s={id:uid(),key,title:title||base,artist:artist||'',album:m.album||'',duration,cover,added:Date.now()+i,plays:0,last:0,fav:0,folder:target||null,size:f.size,name:f.name};
+    if(S.pending[key]){applyState(s,S.pending[key]);delete S.pending[key];pendDirty=true}
     try{await DB.run(['songs','blobs'],'readwrite',t=>{t.objectStore('songs').put(s);t.objectStore('blobs').put(f,s.id)})}catch(e){toast('Storage is full or blocked');break}
+    for(const p of S.playlists.values()){if(p.pending&&p.pending.includes(key)){p.ids.push(s.id);p.pending=p.pending.filter(k=>k!==key);savePl(p)}}
     S.songs.set(s.id,s);have.set(key,s);added++;
     if(i%8===7)refresh();
   }
   refresh();
+  if(pendDirty)savePending();
   const parts=[];if(added)parts.push(`Added ${added} song${added>1?'s':''}`);if(moved)parts.push(`Moved ${moved} into the folder`);if(skipped)parts.push(`${skipped} already in library`);
   toast(parts.length?parts.join(' · '):'Already in your library');
   if(added&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
@@ -436,6 +471,9 @@ function getList(key){
     case 'liked':return{title:'Liked songs',ids:sortIds([...S.songs.values()].filter(s=>s.fav).map(s=>s.id),'added'),seed:'liked'};
     case 'recent':return{title:'Recently added',ids:sortIds(allIds(),'added').slice(0,100),seed:'recent'};
     case 'played':return{title:'Recently played',ids:[...S.songs.values()].filter(s=>s.last).sort((a,b)=>b.last-a.last).slice(0,50).map(s=>s.id),seed:'played'};
+    case 'yeartop':{const {y,st}=yearStats();const km=keyMap();return{title:`Your ${y} top songs`,ids:topEntries(st&&st.songs,50).map(([k])=>km.get(k)).filter(Boolean).map(x=>x.id),seed:'yeartop'}}
+    case 'rediscover':{const cut=Date.now()-30*864e5;return{title:"Haven't played in a while",ids:[...S.songs.values()].filter(x=>x.plays>0&&x.last&&x.last<cut).sort((a,b)=>b.plays-a.plays||a.last-b.last).map(x=>x.id),seed:'rediscover'}}
+    case 'unplayed':return{title:'Never played',ids:[...S.songs.values()].filter(x=>!x.plays&&!x.last).sort((a,b)=>a.added-b.added).slice(0,150).map(x=>x.id),seed:'unplayed'};
     case 'top':return{title:'Most played',ids:[...S.songs.values()].filter(s=>s.plays>0).sort((a,b)=>b.plays-a.plays).slice(0,50).map(s=>s.id),seed:'top'};
     case 'folder':{const f=S.folders.get(arg);if(!f)return null;return{title:f.name,ids:sortIds(folderDirect(arg),'title'),allIds:folderAll(arg),folder:f,seed:f.name}}
     case 'playlist':{const p=S.playlists.get(arg);if(!p)return null;return{title:p.name,ids:p.ids.filter(exists),pl:p,seed:p.name}}
@@ -449,7 +487,8 @@ function getList(key){
 function rowHTML(id,ctx,i,opts={}){
   const s=S.songs.get(id);if(!s)return '';
   const cur=S.queue[S.qi]===id;
-  return `<div class="row${cur?' cur':''}" data-act="play-ctx" data-ctx="${ctx}" data-i="${i}" data-id="${id}">
+  return `<div class="row${cur?' cur':''}${S.sel.has(id)?' sel':''}" data-act="play-ctx" data-ctx="${ctx}" data-i="${i}" data-id="${id}">
+    <span class="chk2">${ic('check',16)}</span>
     <span style="position:relative;display:block;flex:none">${artHTML(s)}<span class="eq"><div><i></i><i></i><i></i></div></span></span>
     <div class="meta"><div class="t">${esc(s.title)}</div><div class="s">${esc(artistOf(s))}${s.album?' · '+esc(s.album):''}</div></div>
     ${opts.dur===false?'':`<span class="dur">${s.duration?fmt(s.duration):''}</span>`}
@@ -460,22 +499,50 @@ const greet=()=>{const h=new Date().getHours();return h<5?'Good night':h<12?'Goo
 const logoHTML=`<div class="logo"><i>${ic('note',18)}</i>Sargam</div>`;
 const emptyHTML=`<div class="empty"><span style="color:var(--accent)">${ic('upload',44)}</span><h3>Add your music</h3><p>Pick songs from your phone. They are saved inside the app and play with no internet.</p><button class="btn" data-act="import">${ic('plus',20)} Add songs</button></div>`;
 
+function backupNudge(){
+  const now=Date.now();
+  if(S.songs.size<5||now<(S.nudgeUntil||0)||(S.lastBackup&&now-S.lastBackup<30*864e5))return '';
+  return `<div class="nudge"><div><b>Back up your library</b><small>Saves your folders, playlists and likes to a small file.</small></div><button class="btn" data-act="backup-now" style="padding:9px 16px">Back up</button><button class="iconbtn" data-act="nudge-later" aria-label="Later">${ic('close',20)}</button></div>`;
+}
+function yearCardHTML(){
+  const {y,st}=yearStats();if(!st||st.secs<60)return '';
+  const km=keyMap(),ts=topEntries(st.songs,1)[0],ta=topEntries(st.artists,1)[0],song=ts&&km.get(ts[0]);
+  const nArt=Object.keys(st.artists).length,nSongs=Object.keys(st.songs).length,mins=Math.round(st.secs/60);
+  const big=mins>=60?`${Math.floor(mins/60)}<small> hr </small>${mins%60}<small> min</small>`:`${mins}<small> min</small>`;
+  const h0=hue(y);
+  return `<button class="yearcard" data-act="open" data-key="yeartop" style="background:linear-gradient(135deg,hsl(${h0} 70% 38%),hsl(${(h0+60)%360} 75% 22%))"><span class="yk">Your ${y} in music</span><span class="yn">${big}</span><span class="ys"><span><b>${st.plays}</b> plays</span><span><b>${nSongs}</b> songs</span><span><b>${nArt}</b> artists</span></span>${(ta||song)?`<span class="yt">${ta?`Top artist <b>${esc(ta[0])}</b>`:''}${ta&&song?' · ':''}${song?`Top song <b>${esc(song.title)}</b>`:''}</span>`:''}</button>`;
+}
+function homeExtras(){
+  let h='';const {st}=yearStats();
+  const songCards=(ids,ctx)=>{ctxLists[ctx]=ids;return ids.map((id,i)=>{const x=S.songs.get(id);return `<button class="card" data-act="play-ctx" data-ctx="${ctx}" data-i="${i}">${artHTML(x)}<b>${esc(x.title)}</b><span>${esc(artistOf(x))}</span></button>`}).join('')};
+  const tops=topEntries(st&&st.artists,12).filter(([n])=>n!=='Unknown artist');
+  const cards=tops.map(([n,secs])=>{const ids=[...S.songs.values()].filter(x=>artistOf(x)===n).map(x=>x.id);return ids.length?`<button class="card round" data-act="open" data-key="artist:${esc(n)}">${collArt(ids,n)}<b>${esc(n)}</b><span>${Math.max(1,Math.round(secs/60))} min</span></button>`:''}).join('');
+  if(cards)h+=`<div class="sec"><h2>Your top artists</h2></div><div class="hs">${cards}</div>`;
+  const re=getList('rediscover').ids;
+  if(re.length)h+=`<div class="sec"><h2>Haven't played in a while</h2><button data-act="open" data-key="rediscover">See all</button></div><div class="hs">${songCards(re.slice(0,12),'h:re')}</div>`;
+  const un=getList('unplayed').ids;
+  if(un.length)h+=`<div class="sec"><h2>Never played</h2><button data-act="open" data-key="unplayed">See all</button></div><div class="hs">${songCards(un.slice(0,12),'h:un')}</div>`;
+  return h;
+}
 function renderHome(){
   const el=$('#p-home');
   let h=`<div class="top">${logoHTML}<button class="iconbtn" data-act="import" aria-label="Add songs">${ic('plus',26)}</button></div>`;
   if(!S.songs.size){el.innerHTML=h+`<div class="pt" style="margin:6px 0 6px">${greet()}</div>`+emptyHTML;return}
   h+=`<div class="pt" style="margin:0 0 14px">${greet()}</div>`;
+  h+=backupNudge();
   const liked=getList('liked').ids,tiles=[
     {k:'liked',t:'Liked songs',ids:liked},{k:'recent',t:'Recently added',ids:getList('recent').ids},
     {k:'all',t:'All songs',ids:allIds()},{k:'top',t:'Most played',ids:getList('top').ids}];
   [...S.playlists.values()].sort((a,b)=>b.created-a.created).slice(0,2).forEach(p=>tiles.push({k:'playlist:'+p.id,t:p.name,ids:p.ids.filter(exists)}));
   h+=`<div class="grid2">`+tiles.slice(0,6).map(t=>`<button class="tile" data-act="open" data-key="${esc(t.k)}">${t.k==='liked'?`<span class="art ph" style="background:linear-gradient(135deg,#5b3df5,#a8b5ff)">${ic('heart',22)}</span>`:collArt(t.ids,t.t)}<b>${esc(t.t)}</b></button>`).join('')+`</div>`;
+  h+=yearCardHTML();
   const played=getList('played').ids.slice(0,12);
   if(played.length)h+=`<div class="sec"><h2>Jump back in</h2></div><div class="hs">`+played.map(id=>{const s=S.songs.get(id);return `<button class="card" data-act="play-one" data-id="${id}">${artHTML(s)}<b>${esc(s.title)}</b><span>${esc(artistOf(s))}</span></button>`}).join('')+`</div>`;
   h+=`<div class="sec"><h2>Made for you</h2></div><div class="hs">`
     +`<button class="card" data-act="shuffle-all"><span class="art ph" style="width:138px;height:138px;border-radius:8px;background:linear-gradient(135deg,#ff7a45,#ff2e63)">${ic('shuffle',46)}</span><b>Shuffle all</b><span>${count(S.songs.size,'song')}</span></button>`
     +(liked.length?`<button class="card" data-act="open" data-key="liked"><span class="art ph" style="width:138px;height:138px;border-radius:8px;background:linear-gradient(135deg,#5b3df5,#a8b5ff)">${ic('heart',46)}</span><b>Liked songs</b><span>${count(liked.length,'song')}</span></button>`:'')
     +sortIds(allIds(),'added').slice(0,10).map(id=>{const s=S.songs.get(id);return `<button class="card" data-act="play-one" data-id="${id}">${artHTML(s)}<b>${esc(s.title)}</b><span>${esc(artistOf(s))}</span></button>`}).join('')+`</div>`;
+  h+=homeExtras();
   const artists=groupBy(artistOf).filter(a=>a[0]!=='Unknown artist').slice(0,12);
   if(artists.length)h+=`<div class="sec"><h2>Artists</h2><button data-act="lib" data-tab2="artists">See all</button></div><div class="hs">`+artists.map(([n,ids])=>`<button class="card round" data-act="open" data-key="artist:${esc(n)}">${collArt(ids,n,'')}<b>${esc(n)}</b><span>${count(ids.length,'song')}</span></button>`).join('')+`</div>`;
   const albums=groupBy(albumOf).filter(a=>a[0]!=='Unknown album').slice(0,12);
@@ -547,6 +614,12 @@ async function renderSettings(){
   <div class="setgroup">
     <button class="setrow" data-act="import"><span>Add songs<small>Choose audio files from your phone</small></span>${ic('plus',22)}</button>
     <button class="setrow" data-act="folder"><span>Add a folder<small>Works on computers and some phones</small></span>${ic('upload',22)}</button>
+  </div>
+  <div class="sec"><h2>Backup</h2></div>
+  <div class="setgroup">
+    <button class="setrow" data-act="backup-now"><span>Back up now<small>${S.lastBackup?'Last backup: '+new Date(S.lastBackup).toLocaleDateString():'Saves folders, playlists, likes and play counts to a file in Downloads'}</small></span>${ic('upload',22)}</button>
+    ${NM?`<button class="setrow" data-act="backup-share"><span>Send backup to Drive or WhatsApp<small>Keep a copy outside your phone</small></span>${ic('upload',22)}</button>`:''}
+    <button class="setrow" data-act="restore"><span>Restore from backup<small>Pick a Sargam backup file. You can add songs before or after.</small></span>${ic('download',22)}</button>
   </div>
   <div class="sec"><h2>Storage</h2></div>
   <div class="setgroup"><div class="setrow" style="display:block"><b>${count(S.songs.size,'song')} · ${mb(total)}</b><small>${quota?`App is using ${mb(used)} of ${mb(quota)} available`:'Stored on this device only'}</small><div class="bar"><i style="width:${quota?Math.max(1,used/quota*100):0}%"></i></div></div>
@@ -678,6 +751,13 @@ function playNext(id){
   if(!S.queue.length){startQueue([id],0,'Queue');return}
   S.queue.splice(S.qi+1,0,id);const bi=S.base.indexOf(S.queue[S.qi]);S.base.splice(bi+1,0,id);savePlayer();toast('Will play next');renderQueue&&queueOpen&&renderQueue();
 }
+function queueMany(ids,asNext){
+  ids=ids.filter(exists);if(!ids.length)return;
+  if(!S.queue.length){startQueue(ids,0,'Queue');return}
+  if(asNext){S.queue.splice(S.qi+1,0,...ids);const bi=S.base.indexOf(S.queue[S.qi]);S.base.splice(bi+1,0,...ids)}
+  else{S.queue.push(...ids);S.base.push(...ids)}
+  savePlayer();toast(`${asNext?'Playing next':'Added to queue'}: ${count(ids.length,'song')}`);if(queueOpen)renderQueue();
+}
 function addToQueue(id){
   if(!S.queue.length){startQueue([id],0,'Queue');return}
   S.queue.push(id);S.base.push(id);savePlayer();toast('Added to queue');queueOpen&&renderQueue();
@@ -693,10 +773,10 @@ audio.addEventListener('error',()=>{if(audio.src&&S.qi>=0){toast('This file coul
 audio.addEventListener('durationchange',()=>{const s=cur();if(s&&isFinite(audio.duration)&&audio.duration>0){if(Math.abs((s.duration||0)-audio.duration)>1){s.duration=audio.duration;saveSong(s)}}});
 let tuLast=0,saveTick=0;
 audio.addEventListener('timeupdate',()=>{
-  const now=performance.now();if(now-tuLast<240)return;tuLast=now;lastPos=audio.currentTime;
+  const now=performance.now();if(now-tuLast<240)return;tuLast=now;trackListen();lastPos=audio.currentTime;
   paintProgress();
   const s=cur();
-  if(s&&!counted&&audio.currentTime>=Math.min(25,(audio.duration||60)/2)){counted=true;s.plays++;s.last=Date.now();saveSong(s);if(S.tab==='home')renderHome()}
+  if(s&&!counted&&audio.currentTime>=Math.min(25,(audio.duration||60)/2)){counted=true;s.plays++;s.last=Date.now();saveSong(s);yearPlay(s);if(S.tab==='home')renderHome()}
   if(now-saveTick>5000){saveTick=now;savePlayer()}
   if('mediaSession' in navigator&&navigator.mediaSession.setPositionState&&isFinite(audio.duration)&&audio.duration>0){try{navigator.mediaSession.setPositionState({duration:audio.duration,position:Math.min(audio.currentTime,audio.duration),playbackRate:audio.playbackRate})}catch{}}
 });
@@ -709,6 +789,24 @@ if('mediaSession' in navigator){
   set('play',()=>toggle());set('pause',()=>audio.pause());set('previoustrack',()=>prev());set('nexttrack',()=>next(false));
   set('seekto',d=>{audio.currentTime=d.seekTime});set('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-10)});set('seekforward',()=>{audio.currentTime=Math.min(audio.duration||1e9,audio.currentTime+10)});
 }
+
+/* ---------- listening stats ---------- */
+let statLast=null,statsT=0;
+const keyMap=()=>new Map([...S.songs.values()].map(x=>[x.key,x]));
+const topEntries=(o,n)=>Object.entries(o||{}).sort((a,b)=>b[1]-a[1]).slice(0,n);
+function yearStats(){const y=String(new Date().getFullYear());return{y,st:S.stats.years[y]}}
+function yr(){const y=String(new Date().getFullYear());return S.stats.years[y]||(S.stats.years[y]={secs:0,plays:0,songs:{},artists:{}})}
+function saveStatsSoon(){if(statsT)return;statsT=setTimeout(()=>{statsT=0;DB.put('meta',S.stats,'stats').catch(()=>{})},15000)}
+function flushStats(){clearTimeout(statsT);statsT=0;DB.put('meta',S.stats,'stats').catch(()=>{})}
+function addListen(x,d){const st=yr();st.secs+=d;st.songs[x.key]=(st.songs[x.key]||0)+d;const a=artistOf(x);st.artists[a]=(st.artists[a]||0)+d;saveStatsSoon()}
+function yearPlay(){yr().plays++;saveStatsSoon()}
+function trackListen(){
+  const t=audio.currentTime;
+  if(!audio.paused&&statLast!==null){const d=t-statLast;if(d>0&&d<3){const x=cur();if(x)addListen(x,d)}}
+  statLast=audio.paused?null:t;
+}
+['seeking','emptied','loadstart','waiting'].forEach(ev=>audio.addEventListener(ev,()=>{statLast=null}));
+audio.addEventListener('pause',()=>{statLast=null;flushStats()});
 
 /* ---------- Android notification, lock screen and background playback ---------- */
 const NM=(()=>{try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.SargamMedia)return C.Plugins.SargamMedia}catch{}return null})();
@@ -824,17 +922,26 @@ async function editSong(id){
   $('#mbox').innerHTML=`<h3>Edit song</h3><input id="e1" placeholder="Title" value="${esc(s.title)}"><input id="e2" placeholder="Artist" value="${esc(s.artist)}"><input id="e3" placeholder="Album" value="${esc(s.album)}"><div class="acts"><button class="btn ghost" data-act="modal-no">Cancel</button><button class="btn" data-act="edit-ok" data-id="${id}">Save</button></div>`;
   $('#modal').classList.add('on');modalRes=()=>{};if(!modalOpen){modalOpen=true;pushLayer(()=>{modalOpen=false;$('#modal').classList.remove('on');modalRes=null})}
 }
+async function deleteSongs(ids){
+  const set=new Set(ids.filter(exists));if(!set.size)return;
+  const cid=S.queue[S.qi],wasCur=set.has(cid),oldQi=S.qi;
+  await DB.run(['songs','blobs'],'readwrite',t=>{for(const id of set){t.objectStore('songs').delete(id);t.objectStore('blobs').delete(id)}}).catch(()=>{});
+  for(const id of set){S.songs.delete(id);const u=coverURLs.get(id);if(u){URL.revokeObjectURL(u);coverURLs.delete(id)}}
+  for(const p of S.playlists.values()){const n=p.ids.filter(x=>!set.has(x));if(n.length!==p.ids.length){p.ids=n;savePl(p)}}
+  S.base=S.base.filter(x=>!set.has(x));
+  if(wasCur){
+    const keepBefore=S.queue.slice(0,oldQi).filter(x=>!set.has(x)).length;
+    S.queue=S.queue.filter(x=>!set.has(x));
+    audio.pause();audio.removeAttribute('src');
+    if(S.queue.length){S.qi=Math.min(keepBefore,S.queue.length-1);playIndex(S.qi)}
+    else{S.qi=-1;$('#mini').classList.add('hide');if(npOpen)popLayer()}
+  }else{S.queue=S.queue.filter(x=>!set.has(x));S.qi=S.queue.indexOf(cid)}
+  savePlayer();refresh();
+}
 async function deleteSong(id){
-  const s=S.songs.get(id);if(!s)return;
-  if(!await askConfirm('Delete song?',`“${s.title}” will be removed from this device.`,'Delete'))return;
-  const wasCur=S.queue[S.qi]===id;
-  await DB.run(['songs','blobs'],'readwrite',t=>{t.objectStore('songs').delete(id);t.objectStore('blobs').delete(id)}).catch(()=>{});
-  S.songs.delete(id);const u=coverURLs.get(id);if(u){URL.revokeObjectURL(u);coverURLs.delete(id)}
-  for(const p of S.playlists.values()){if(p.ids.includes(id)){p.ids=p.ids.filter(x=>x!==id);savePl(p)}}
-  const ci=S.queue[S.qi];S.base=S.base.filter(x=>x!==id);S.queue=S.queue.filter(x=>x!==id);
-  if(wasCur){audio.pause();audio.removeAttribute('src');if(S.qi>=S.queue.length)S.qi=S.queue.length-1;if(S.queue.length&&S.qi>=0)playIndex(S.qi);else{S.qi=-1;$('#mini').classList.add('hide');if(npOpen)popLayer()}}
-  else S.qi=Math.max(-1,S.queue.indexOf(ci));
-  savePlayer();refresh();toast('Song deleted');
+  const x=S.songs.get(id);if(!x)return;
+  if(!await askConfirm('Delete song?',`“${x.title}” will be removed from this device.`,'Delete'))return;
+  await deleteSongs([id]);toast('Song deleted');
 }
 function songMenu(id,ctx){
   const s=S.songs.get(id);if(!s)return;
@@ -913,8 +1020,134 @@ function pickSongs(pid,fid){
   pushLayer(()=>{el.classList.remove('in');setTimeout(()=>el.remove(),300)});
 }
 
+/* ---------- select many songs ---------- */
+const later=ms=>new Promise(r=>setTimeout(r,ms));
+let lpFired=false;const lp={t:0,x:0,y:0};
+const selIds=()=>[...S.sel].filter(exists);
+function updateSelUI(){const n=S.sel.size,all=(ctxLists[S.selCtx]||[]).length;$('#selN').textContent=n+' selected';$('#selAll').textContent=(all&&n>=all)?'Clear':'Select all'}
+function selExitUI(){S.selMode=false;S.sel.clear();document.body.classList.remove('selmode');$$('.row.sel').forEach(r=>r.classList.remove('sel'))}
+function selDone(ms){setTimeout(()=>{if(S.selMode)popLayer()},ms===undefined?160:ms)}
+function toggleSel(id,force){
+  if(force===true)S.sel.add(id);else if(S.sel.has(id))S.sel.delete(id);else S.sel.add(id);
+  $$('.row[data-id="'+id+'"]').forEach(r=>r.classList.toggle('sel',S.sel.has(id)));
+  updateSelUI();if(!S.sel.size)selDone(0);
+}
+function selEnter(id,ctx){
+  if(!S.selMode){S.selMode=true;document.body.classList.add('selmode');S.selCtx=ctx||'';pushLayer(selExitUI)}
+  toggleSel(id,true);
+}
+document.addEventListener('pointerdown',e=>{
+  lpFired=false;
+  const row=e.target.closest('.row[data-id]');if(!row||e.target.closest('.more'))return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  lp.x=e.clientX;lp.y=e.clientY;clearTimeout(lp.t);
+  lp.t=setTimeout(()=>{lp.t=0;lpFired=true;selEnter(row.dataset.id,row.dataset.ctx);try{navigator.vibrate&&navigator.vibrate(15)}catch{}},430);
+},{passive:true});
+document.addEventListener('pointermove',e=>{if(lp.t&&(Math.abs(e.clientX-lp.x)>10||Math.abs(e.clientY-lp.y)>10)){clearTimeout(lp.t);lp.t=0}},{passive:true});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{clearTimeout(lp.t);lp.t=0},{passive:true}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.row[data-id]'))e.preventDefault()});
+const folderChoices=()=>[...S.folders.values()].map(f=>({f,p:folderPath(f.id)})).sort((a,b)=>collator.compare(a.p,b.p));
+function selPlaylist(){
+  const ids=selIds();if(!ids.length)return;
+  const pls=[...S.playlists.values()].sort((a,b)=>b.created-a.created);
+  openSheet({title:`Add ${count(ids.length,'song')} to a playlist`,sub:''},[
+    {label:'New playlist',icon:'plus',fn:async()=>{const name=await askText('New playlist','','Create');if(!name)return;const p={id:uid(),name,ids:[...ids],created:Date.now()};S.playlists.set(p.id,p);savePl(p);refresh();toast(`Added ${count(ids.length,'song')} to “${name}”`);selDone()}},
+    ...pls.map(p=>({label:p.name,icon:'list',fn:()=>{const add=ids.filter(x=>!p.ids.includes(x));p.ids.push(...add);savePl(p);refresh();toast(`Added ${count(add.length,'song')} to “${p.name}”`);selDone()}}))]);
+}
+function selFolder(){
+  const ids=selIds();if(!ids.length)return;
+  const go=fid=>{for(const id of ids){const x=S.songs.get(id);if(x){x.folder=fid;saveSong(x)}}refresh();toast(fid?`Moved ${count(ids.length,'song')} to “${folderPath(fid)}”`:`Took ${count(ids.length,'song')} out of folders`);selDone()};
+  openSheet({title:`Move ${count(ids.length,'song')} to a folder`,sub:''},[
+    {label:'New folder…',icon:'folderplus',fn:async()=>{const f=await newFolder(null);if(f)go(f.id)}},
+    {label:'No folder (only in All songs)',icon:'close',fn:()=>go(null)},
+    ...folderChoices().map(({f,p})=>({label:p,icon:'folder',fn:()=>go(f.id)}))]);
+}
+function selQueue(){
+  const ids=selIds();if(!ids.length)return;
+  openSheet({title:`${count(ids.length,'song')} selected`,sub:''},[
+    {label:'Play now',icon:'play',fn:()=>{startQueue(ids,0,'Selected songs');selDone()}},
+    {label:'Play next',icon:'next1',fn:()=>{queueMany(ids,true);selDone()}},
+    {label:'Add to queue',icon:'queue',fn:()=>{queueMany(ids,false);selDone()}}]);
+}
+function selLike(){
+  const ids=selIds();if(!ids.length)return;
+  const all=ids.every(id=>S.songs.get(id).fav);
+  for(const id of ids){const x=S.songs.get(id);x.fav=all?0:1;saveSong(x)}
+  refresh();toast(all?`Removed ${count(ids.length,'song')} from Liked songs`:`Added ${count(ids.length,'song')} to Liked songs`);selDone(0);
+}
+async function selDelete(){
+  const ids=selIds();if(!ids.length)return;
+  if(!await askConfirm(`Delete ${count(ids.length,'song')}?`,'They will be removed from this device and from your playlists.','Delete'))return;
+  await later(170);await deleteSongs(ids);toast(`Deleted ${count(ids.length,'song')}`);selDone(0);
+}
+
+/* ---------- backup and restore ---------- */
+function applyState(x,e){
+  if(e.title)x.title=e.title;
+  if(e.artist!==undefined)x.artist=e.artist;
+  if(e.album!==undefined)x.album=e.album;
+  x.fav=(x.fav||e.fav)?1:0;x.plays=Math.max(x.plays||0,e.plays||0);x.last=Math.max(x.last||0,e.last||0);
+  if(e.added&&e.added<x.added)x.added=e.added;
+  if(e.folder&&S.folders.has(e.folder)&&!x.folder)x.folder=e.folder;
+}
+function buildBackup(){
+  const keyOf=id=>{const x=S.songs.get(id);return x?x.key:null};
+  return{app:'sargam',version:1,created:Date.now(),
+    prefs:{theme:S.theme,speed:S.speed,sort:S.sort},
+    folders:[...S.folders.values()],
+    songs:[...S.songs.values()].map(x=>({key:x.key,title:x.title,artist:x.artist,album:x.album,fav:x.fav?1:0,plays:x.plays||0,last:x.last||0,added:x.added,folder:x.folder||null})),
+    playlists:[...S.playlists.values()].map(p=>({id:p.id,name:p.name,created:p.created,keys:[...p.ids.map(keyOf).filter(Boolean),...(p.pending||[])]})),
+    stats:S.stats};
+}
+function mergeStats(bs){
+  if(!bs||!bs.years)return;
+  for(const [y,b] of Object.entries(bs.years)){
+    const t=S.stats.years[y]||(S.stats.years[y]={secs:0,plays:0,songs:{},artists:{}});
+    t.secs=Math.max(t.secs,b.secs||0);t.plays=Math.max(t.plays,b.plays||0);
+    for(const [k,v] of Object.entries(b.songs||{}))t.songs[k]=Math.max(t.songs[k]||0,v);
+    for(const [k,v] of Object.entries(b.artists||{}))t.artists[k]=Math.max(t.artists[k]||0,v);
+  }
+}
+async function restoreBackup(text){
+  let b=null;try{b=JSON.parse(text)}catch{}
+  if(!b||b.app!=='sargam'||!Array.isArray(b.songs)){toast('That file is not a Sargam backup');return}
+  const byKey=keyMap();let matched=0,waiting=0;
+  for(const f of b.folders||[]){if(f&&f.id&&!S.folders.has(f.id))S.folders.set(f.id,{id:f.id,name:f.name||'Folder',parent:f.parent||null,created:f.created||Date.now()})}
+  saveFolders();
+  for(const e of b.songs){if(!e||!e.key)continue;const x=byKey.get(e.key);if(x){applyState(x,e);saveSong(x);matched++}else{S.pending[e.key]=e;waiting++}}
+  for(const bp of b.playlists||[]){
+    if(!bp||!bp.id)continue;
+    let p=S.playlists.get(bp.id);
+    if(!p){p={id:bp.id,name:bp.name||'Playlist',ids:[],created:bp.created||Date.now(),pending:[]};S.playlists.set(p.id,p)}
+    p.pending=p.pending||[];
+    for(const k of bp.keys||[]){const x=byKey.get(k);if(x){if(!p.ids.includes(x.id))p.ids.push(x.id)}else if(!p.pending.includes(k))p.pending.push(k)}
+    savePl(p);
+  }
+  mergeStats(b.stats);
+  if(b.prefs){if(b.prefs.theme)applyTheme(b.prefs.theme);if(b.prefs.sort)S.sort=b.prefs.sort;if(b.prefs.speed)S.speed=b.prefs.speed;savePrefs()}
+  savePending();flushStats();refresh();
+  toast(`Restored ${count((b.folders||[]).length,'folder')}, ${count((b.playlists||[]).length,'playlist')}${matched?`, ${count(matched,'song')} matched`:''}${waiting?`. ${count(waiting,'song')} will be filled in when you add them`:''}`,5000);
+}
+async function doBackup(share){
+  const data=JSON.stringify(buildBackup()),d=new Date(),p2=n=>String(n).padStart(2,'0');
+  const name=`Sargam-backup-${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.json`;
+  try{
+    if(NM&&NM.saveFile)await NM.saveFile({name,data,share:!!share});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+    S.lastBackup=Date.now();savePrefs();
+    toast(share?'Choose where to send your backup':'Backup saved in your Downloads folder',3500);
+    if(S.tab==='settings')renderSettings();else if(S.tab==='home')renderHome();
+  }catch(e){toast('Could not save the backup')}
+}
+$('#fb').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{await restoreBackup(await f.text())}catch{toast('Could not read that file')}});
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
+  if(lpFired){lpFired=false;return}
+  if(S.selMode){
+    const row=e.target.closest('.row[data-id]');if(row){toggleSel(row.dataset.id);return}
+    const ba=e.target.closest('[data-act]');if(ba&&!/^(sel-|modal-|sheet-close|edit-ok)/.test(ba.dataset.act)&&!e.target.closest('#sheet,#modal,#scrim'))return;
+  }
   const nav=e.target.closest('#nav button');if(nav){closeAllLayers();setTab(nav.dataset.tab);return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,d=b.dataset;
@@ -950,7 +1183,7 @@ document.addEventListener('click',async e=>{
     case 'theme':applyTheme(d.k);break;
     case 'persist':{try{const ok=await navigator.storage.persist();toast(ok?'Your library is protected':'Your browser did not allow this');renderSettings()}catch{toast('Not supported here')}break}
     case 'install':if(deferredInstall){deferredInstall.prompt();deferredInstall=null;renderSettings()}break;
-    case 'wipe':if(await askConfirm('Delete all music?','Every song and playlist will be removed from this device. This cannot be undone.','Delete all')){audio.pause();audio.removeAttribute('src');await DB.clear();S.songs.clear();S.playlists.clear();S.folders.clear();DB.del('meta','folders').catch(()=>{});S.queue=[];S.base=[];S.qi=-1;coverURLs.forEach(u=>URL.revokeObjectURL(u));coverURLs.clear();DB.del('meta','player').catch(()=>{});refresh();toast('Library cleared')}break;
+    case 'wipe':if(await askConfirm('Delete all music?','Every song and playlist will be removed from this device. This cannot be undone.','Delete all')){audio.pause();audio.removeAttribute('src');await DB.clear();S.stats={years:{}};S.pending={};DB.del('meta','stats').catch(()=>{});DB.del('meta','pending').catch(()=>{});S.songs.clear();S.playlists.clear();S.folders.clear();DB.del('meta','folders').catch(()=>{});S.queue=[];S.base=[];S.qi=-1;coverURLs.forEach(u=>URL.revokeObjectURL(u));coverURLs.clear();DB.del('meta','player').catch(()=>{});refresh();toast('Library cleared')}break;
     case 'clearq':S.q='';$('#q').value='';renderSearch();$('#q').focus();break;
     case 'pl-menu':plMenu(d.id);break;
     case 'pick-songs':pickSongs(d.id);break;
@@ -958,6 +1191,17 @@ document.addEventListener('click',async e=>{
     case 'folder-menu':folderMenu(d.id);break;
     case 'folder-add':folderAddMenu(d.id);break;
     case 'bg-settings':if(NM)NM.batterySettings().catch(()=>{});break;
+    case 'backup-now':doBackup(false);break;
+    case 'backup-share':doBackup(true);break;
+    case 'restore':$('#fb').value='';$('#fb').click();break;
+    case 'nudge-later':S.nudgeUntil=Date.now()+14*864e5;savePrefs();renderHome();break;
+    case 'sel-exit':popLayer();break;
+    case 'sel-all':{const ids=ctxLists[S.selCtx]||[];if(ids.length&&S.sel.size>=ids.length){S.sel.clear();$$('.row.sel').forEach(r=>r.classList.remove('sel'));updateSelUI();selDone(0)}else{ids.forEach(id=>S.sel.add(id));$$('.row[data-id]').forEach(r=>r.classList.toggle('sel',S.sel.has(r.dataset.id)));updateSelUI()}break}
+    case 'sel-playlist':selPlaylist();break;
+    case 'sel-folder':selFolder();break;
+    case 'sel-queue':selQueue();break;
+    case 'sel-like':selLike();break;
+    case 'sel-delete':selDelete();break;
     case 'pick-toggle':{const el=b.closest('.detail');if(el._sel.has(d.id)){el._sel.delete(d.id);b.classList.remove('on')}else{el._sel.add(d.id);b.classList.add('on')}break}
     case 'pick-done':{const el=b.closest('.detail');
       if(el._fid){const f=S.folders.get(el._fid);if(f){for(const s of S.songs.values()){const inSel=el._sel.has(s.id);if(inSel&&s.folder!==f.id){s.folder=f.id;saveSong(s)}else if(!inSel&&s.folder===f.id){s.folder=f.parent||null;saveSong(s)}}}}
@@ -982,7 +1226,7 @@ addEventListener('dragleave',()=>{dragN=Math.max(0,dragN-1);if(!dragN)$('#drop')
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').classList.remove('on');if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files)});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.tab==='settings')renderSettings()});
-addEventListener('pagehide',()=>{try{DB.put('meta',{base:S.base,queue:S.queue,qi:S.qi,pos:audio.currentTime||0,from:S.from},'player')}catch{}});
+addEventListener('pagehide',()=>{try{flushStats()}catch{}try{DB.put('meta',{base:S.base,queue:S.queue,qi:S.qi,pos:audio.currentTime||0,from:S.from},'player')}catch{}});
 
 function applyTheme(k){
   S.theme=k;document.body.dataset.theme=k==='spotify'?'':k;if(k==='spotify')document.body.removeAttribute('data-theme');
@@ -1005,9 +1249,9 @@ function initIcons(){
 async function boot(){
   initIcons();
   try{await DB.open()}catch(e){document.body.insertAdjacentHTML('beforeend','<p style="padding:24px">Storage is not available in this browser mode. Open Sargam in a normal tab.</p>');return}
-  const [songs,pls,prefs,player,flds]=await Promise.all([DB.all('songs'),DB.all('playlists'),DB.get('meta','prefs'),DB.get('meta','player'),DB.get('meta','folders')]);
-  songs.forEach(s=>S.songs.set(s.id,s));pls.forEach(p=>S.playlists.set(p.id,p));(flds||[]).forEach(f=>S.folders.set(f.id,f));
-  if(prefs){Object.assign(S,{speed:prefs.speed||1,shuffle:!!prefs.shuffle,repeat:prefs.repeat||0,sort:prefs.sort||'added',libTab:prefs.libTab||'playlists'});applyTheme(prefs.theme||'spotify')}else applyTheme('spotify');
+  const [songs,pls,prefs,player,flds,stt,pend]=await Promise.all([DB.all('songs'),DB.all('playlists'),DB.get('meta','prefs'),DB.get('meta','player'),DB.get('meta','folders'),DB.get('meta','stats'),DB.get('meta','pending')]);
+  songs.forEach(s=>S.songs.set(s.id,s));pls.forEach(p=>S.playlists.set(p.id,p));(flds||[]).forEach(f=>S.folders.set(f.id,f));if(stt&&stt.years)S.stats=stt;S.pending=pend||{};
+  if(prefs){Object.assign(S,{speed:prefs.speed||1,shuffle:!!prefs.shuffle,repeat:prefs.repeat||0,sort:prefs.sort||'added',libTab:prefs.libTab||'playlists',lastBackup:prefs.lastBackup||0,nudgeUntil:prefs.nudgeUntil||0});applyTheme(prefs.theme||'spotify')}else applyTheme('spotify');
   if(player&&player.queue&&player.queue.length){
     S.base=player.base.filter(exists);S.queue=player.queue.filter(exists);S.from=player.from||'Your library';
     const id=player.queue[player.qi];S.qi=S.queue.indexOf(id);
@@ -1015,270 +1259,9 @@ async function boot(){
   }
   refresh();
   if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-  window.__sargam={S,startQueue,importFiles,audio};
+  window.__sargam={S,startQueue,importFiles,audio,refresh,layers,buildBackup,restoreBackup,keyMap};
 }
 boot();
-})();
-</script>
-
-
-<script id="sargam-enhancements">
-(function(){
-  if (!window.__sargam) return;
-  const { S, audio, startQueue } = window.__sargam;
-
-  // --- 1. Auto-play next track guarantee ---
-  // Existing next(true) stops at the end of queue if repeat === 0.
-  // We also add a lightweight listener for automatic continuous advance when repeat is off/all.
-  const origEnded = () => {};
-  audio.addEventListener('ended', () => {
-    setTimeout(() => {
-      if (S.sleepEOT) return;
-      if (audio.paused && S.queue && S.queue.length > 0 && S.qi >= S.queue.length - 1 && S.repeat === 0) {
-        // Auto-wrap to start of queue or stay ready? Advance automatically if queue has > 1 song
-        if (typeof window.__sargam.startQueue === 'function' && S.queue.length > 1) {
-          // Wrap seamlessly to next song (index 0)
-          S.qi = 0;
-          if (typeof audio.play === 'function') {
-            window.__sargam.startQueue([...S.queue], 0, S.from || 'Your library');
-          }
-        }
-      }
-    }, 120);
-  });
-
-  // --- 2. Persistent EQ & Bass Boost (Web Audio API) ---
-  let eqCtx = null, eqSrc = null, eqBands = [], eqSaved = { preset: 'flat', gains: [0,0,0,0,0], bass: 0 };
-  try {
-    const raw = localStorage.getItem('sargam_eq_v1');
-    if (raw) eqSaved = JSON.parse(raw);
-  } catch (e) {}
-
-  const PRESETS = {
-    flat:  [0, 0, 0, 0, 0],
-    bass:  [6, 4, 0, 0, 1],
-    vocal: [-2, 0, 4, 4, 1],
-    rock:  [4, 2, -1, 3, 5]
-  };
-  const FREQS = [60, 230, 910, 3600, 14000];
-
-  function initEQ() {
-    if (eqCtx) return;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      eqCtx = new AC();
-      eqSrc = eqCtx.createMediaElementSource(audio);
-      let prev = eqSrc;
-      eqBands = FREQS.map((freq, idx) => {
-        const f = eqCtx.createBiquadFilter();
-        f.type = idx === 0 ? 'lowshelf' : (idx === FREQS.length - 1 ? 'highshelf' : 'peaking');
-        f.frequency.value = freq;
-        f.gain.value = (eqSaved.gains && eqSaved.gains[idx]) || 0;
-        prev.connect(f);
-        prev = f;
-        return f;
-      });
-      prev.connect(eqCtx.destination);
-    } catch (e) {}
-  }
-
-  function applyEQ() {
-    try { localStorage.setItem('sargam_eq_v1', JSON.stringify(eqSaved)); } catch (e) {}
-    if (!eqBands.length) return;
-    eqBands.forEach((f, i) => {
-      const base = (eqSaved.gains && eqSaved.gains[i]) || 0;
-      const boost = i === 0 ? (eqSaved.bass || 0) : 0;
-      f.gain.value = base + boost;
-    });
-  }
-
-  audio.addEventListener('play', () => {
-    if (eqCtx && eqCtx.state === 'suspended') eqCtx.resume().catch(()=>{});
-  }, { once: false });
-
-  // --- 3. Backup & Restore (JSON file) ---
-  function exportBackup() {
-    const songsMeta = [];
-    S.songs.forEach(s => songsMeta.push({ id: s.id, title: s.title, artist: s.artist, plays: s.plays || 0, last: s.last || 0, liked: !!s.liked }));
-    const playlists = [];
-    S.playlists.forEach(p => playlists.push(p));
-    const folders = [];
-    S.folders.forEach(f => folders.push(f));
-    const payload = { version: 1, exportedAt: Date.now(), songsMeta, playlists, folders, eq: eqSaved };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'sargam-backup-' + new Date().toISOString().slice(0,10) + '.json';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  function importBackup(file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const data = JSON.parse(reader.result);
-        if (data.songsMeta) {
-          data.songsMeta.forEach(m => {
-            const s = S.songs.get(m.id);
-            if (s) {
-              s.plays = m.plays || s.plays || 0;
-              s.last = m.last || s.last || 0;
-              if (typeof m.liked === 'boolean') s.liked = m.liked;
-            }
-          });
-        }
-        if (Array.isArray(data.playlists)) {
-          data.playlists.forEach(p => { if (p && p.id) S.playlists.set(p.id, p); });
-        }
-        if (Array.isArray(data.folders)) {
-          data.folders.forEach(f => { if (f && f.id) S.folders.set(f.id, f); });
-        }
-        if (data.eq) {
-          eqSaved = data.eq;
-          applyEQ();
-        }
-        alert('Backup restored! Refresh or switch tabs to see updated stats.');
-      } catch (err) {
-        alert('Invalid backup file.');
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  // --- 4. Long-Press Multi-Select Mode ---
-  let selectMode = false;
-  const selectedIds = new Set();
-  let pressTimer = null;
-
-  const selBar = document.createElement('div');
-  selBar.id = 'sg-sel-bar';
-  selBar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:76px;z-index:9998;background:#1e1e1e;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;box-shadow:0 10px 28px rgba(0,0,0,.55);font-family:inherit;font-size:13px;';
-  selBar.innerHTML = '<span id="sg-sel-count">0 selected</span><div style="display:flex;gap:8px;"><button id="sg-sel-pl" style="background:#1db954;color:#000;border:none;border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;">+ Playlist</button><button id="sg-sel-done" style="background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Done</button></div>';
-  document.body.appendChild(selBar);
-
-  function updateSelBar() {
-    selBar.style.display = selectMode ? 'flex' : 'none';
-    const c = document.getElementById('sg-sel-count');
-    if (c) c.textContent = selectedIds.size + ' selected';
-  }
-  document.getElementById('sg-sel-done').onclick = () => {
-    selectMode = false; selectedIds.clear();
-    document.querySelectorAll('.sg-selected-row').forEach(el => { el.classList.remove('sg-selected-row'); el.style.outline = ''; });
-    updateSelBar();
-  };
-  document.getElementById('sg-sel-pl').onclick = () => {
-    if (!selectedIds.size) return;
-    const pls = Array.from(S.playlists.values());
-    if (!pls.length) { alert('Create a playlist first inside Library.'); return; }
-    const names = pls.map((p, i) => (i+1) + '. ' + p.name).join('\n');
-    const pick = prompt('Add ' + selectedIds.size + ' songs to which playlist number?\n' + names);
-    const idx = parseInt(pick, 10) - 1;
-    if (idx >= 0 && idx < pls.length) {
-      const p = pls[idx];
-      p.songs = p.songs || [];
-      selectedIds.forEach(id => { if (!p.songs.includes(id)) p.songs.push(id); });
-      alert('Added ' + selectedIds.size + ' songs to ' + p.name);
-    }
-    document.getElementById('sg-sel-done').click();
-  };
-
-  document.addEventListener('pointerdown', (e) => {
-    const row = e.target.closest('[data-id], .row, .song-row');
-    if (!row) return;
-    const id = row.getAttribute('data-id');
-    if (!id || !S.songs.has(id)) return;
-    pressTimer = setTimeout(() => {
-      selectMode = true;
-      selectedIds.add(id);
-      row.classList.add('sg-selected-row');
-      row.style.outline = '2px solid #1db954';
-      updateSelBar();
-    }, 520);
-  }, { passive: true });
-  document.addEventListener('pointerup', () => clearTimeout(pressTimer), { passive: true });
-  document.addEventListener('pointermove', () => clearTimeout(pressTimer), { passive: true });
-
-  // --- 5. Subtle Floating Tools Button (EQ, Backup/Restore, Smarter Home Stats) ---
-  const fab = document.createElement('button');
-  fab.title = 'Sargam Tools (EQ, Backup, Stats)';
-  fab.style.cssText = 'position:fixed;right:14px;bottom:142px;z-index:9997;width:40px;height:40px;border-radius:50%;background:rgba(28,28,30,0.92);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 16px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;backdrop-filter:blur(8px);';
-  fab.textContent = '🎚';
-  document.body.appendChild(fab);
-
-  const modal = document.createElement('div');
-  modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);';
-  modal.innerHTML = `
-    <div style="width:100%;max-width:480px;max-height:82vh;overflow:auto;background:#141414;color:#fff;border-radius:20px 20px 0 0;padding:18px 18px 26px;font-family:inherit;border-top:1px solid rgba(255,255,255,.12);">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <strong style="font-size:16px;">Sargam Studio & Stats</strong>
-        <button id="sg-close" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:50%;width:30px;height:30px;cursor:pointer;">✕</button>
-      </div>
-      <div style="margin-bottom:16px;padding:12px;background:rgba(255,255,255,.05);border-radius:12px;">
-        <div style="font-size:12px;opacity:.7;margin-bottom:8px;font-weight:700;text-transform:uppercase;">Equalizer & Bass Boost</div>
-        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
-          ${Object.keys(PRESETS).map(k => `<button data-eq="${k}" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;text-transform:capitalize;">${k}</button>`).join('')}
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center;font-size:11px;">
-          ${FREQS.map((f,i) => `<div><input type="range" min="-10" max="10" step="1" data-band="${i}" value="${(eqSaved.gains&&eqSaved.gains[i])||0}" style="width:100%;accent-color:#1db954;"><div>${f>=1000?(f/1000)+'k':f}Hz</div></div>`).join('')}
-        </div>
-        <div style="margin-top:10px;font-size:12px;">Bass Boost <input id="sg-bass" type="range" min="0" max="10" step="1" value="${eqSaved.bass||0}" style="width:100%;accent-color:#1db954;"></div>
-      </div>
-      <div id="sg-stats" style="margin-bottom:16px;padding:12px;background:rgba(255,255,255,.05);border-radius:12px;font-size:13px;"></div>
-      <div style="padding:12px;background:rgba(255,255,255,.05);border-radius:12px;">
-        <div style="font-size:12px;opacity:.7;margin-bottom:8px;font-weight:700;text-transform:uppercase;">Backup & Restore</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="sg-export" style="background:#1db954;color:#000;border:none;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;">Export Backup (.json)</button>
-          <label style="background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px;">Restore Backup<input id="sg-import" type="file" accept=".json" style="display:none;"></label>
-        </div>
-      </div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-
-  function renderStats() {
-    const songs = Array.from(S.songs.values());
-    const totalPlays = songs.reduce((a,s) => a + (s.plays||0), 0);
-    const artistMap = {};
-    songs.forEach(s => { const a = s.artist || 'Unknown'; artistMap[a] = (artistMap[a]||0) + (s.plays||0); });
-    const topArtists = Object.entries(artistMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
-    const stale = songs.filter(s => Date.now() - (s.last||0) > 30*86400000).slice(0,3);
-    const el = document.getElementById('sg-stats');
-    el.innerHTML = `<div style="font-size:12px;opacity:.7;margin-bottom:6px;font-weight:700;text-transform:uppercase;">Your Year in Music</div>
-      <div><strong>${totalPlays}</strong> total plays across <strong>${songs.length}</strong> songs</div>
-      <div style="margin-top:6px;"><strong>Top Artists:</strong> ${topArtists.length ? topArtists.map(x=>x[0]+' ('+x[1]+')').join(', ') : 'Play a few songs first'}</div>
-      <div style="margin-top:6px;"><strong>Haven't played in a while:</strong> ${stale.length ? stale.map(s=>s.title).join(', ') : 'All caught up!'}</div>`;
-  }
-
-  fab.onclick = () => { initEQ(); renderStats(); modal.style.display = 'flex'; };
-  document.getElementById('sg-close').onclick = () => { modal.style.display = 'none'; };
-  document.getElementById('sg-export').onclick = exportBackup;
-  document.getElementById('sg-import').onchange = (e) => { if (e.target.files && e.target.files[0]) importBackup(e.target.files[0]); };
-
-  modal.querySelectorAll('[data-eq]').forEach(btn => {
-    btn.onclick = () => {
-      initEQ();
-      const k = btn.getAttribute('data-eq');
-      eqSaved.preset = k;
-      eqSaved.gains = [...PRESETS[k]];
-      modal.querySelectorAll('[data-band]').forEach((sl, idx) => sl.value = eqSaved.gains[idx]);
-      applyEQ();
-    };
-  });
-  modal.querySelectorAll('[data-band]').forEach(sl => {
-    sl.oninput = () => {
-      initEQ();
-      const idx = parseInt(sl.getAttribute('data-band'), 10);
-      eqSaved.gains[idx] = parseFloat(sl.value);
-      applyEQ();
-    };
-  });
-  document.getElementById('sg-bass').oninput = (e) => {
-    initEQ();
-    eqSaved.bass = parseFloat(e.target.value);
-    applyEQ();
-  };
 })();
 </script>
 
